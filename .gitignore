@@ -1,0 +1,18 @@
+# organisers' kit, cloned separately
+engine-guillotine/
+# built programs and training output
+*.exe
+*.bin
+*.bin.*
+*.npz
+*.npy
+*.pkl
+*.log
+# caches and saved hands
+__pycache__/
+*.pyc
+.venv/
+opponent_model/feat*/
+opponent_model/gput/
+play/hands.jsonl
+data/

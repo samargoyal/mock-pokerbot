@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play your bot</title>
+<style>
+:root{--bg:#14171a;--panel:#1d2226;--line:#30373d;--felt:#1f4a3a;--felt2:#19392e;--ink:#eef1ef;--dim:#9aa6a3;--gold:#e8b84a;--red:#d8483e;--good:#6fcf97;--bad:#f0837b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1080px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+h1{font-size:18px;margin:0;font-weight:600}
+header span{color:var(--dim)}
+header b{color:var(--ink);font-variant-numeric:tabular-nums}
+header button{margin-left:auto}
+.table{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.seat{display:flex;align-items:center;gap:14px;min-height:92px}
+.who{min-width:128px}
+.who strong{display:block;font-size:17px}
+.who small{color:#c4d3cc;font-size:14px;display:block;font-variant-numeric:tabular-nums}
+.cards{display:flex;gap:8px}
+.card{width:62px;height:88px;border-radius:8px;background:#fbfaf6;color:#1b1e20;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:27px;font-weight:700;line-height:1;position:relative;border:0;font-family:inherit;padding:0}
+.card i{font-style:normal;font-size:25px;margin-top:5px}
+.card.r{color:#c22f27}
+.card.back{background:repeating-linear-gradient(45deg,#33495c,#33495c 6px,#3d566c 6px,#3d566c 12px);border:3px solid #fbfaf6}
+.card.none{background:transparent;border:2px dashed #ffffff33}
+.card.doomed{outline:4px solid var(--red);outline-offset:1px}
+.card.gone{opacity:.38}
+.card.gone::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:4px;background:var(--red);transform:rotate(-24deg)}
+button.card{cursor:pointer}
+button.card:hover,button.card:focus-visible{outline:4px solid var(--gold);outline-offset:1px}
+.mid{background:var(--felt2);border-radius:10px;padding:14px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.pot{font-size:15px;color:#c4d3cc}
+.pot b{display:block;font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums}
+.bet{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600;text-align:right}
+.do{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:176px}
+.do p{margin:0 0 12px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:12px}
+button.b{background:#2b3238;color:var(--ink);border:1px solid #46505a;border-radius:8px;padding:10px 16px;font:600 16px/1.2 inherit;font-family:inherit;cursor:pointer}
+button.b:hover{background:#38414a}
+button.b:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.main{background:var(--gold);color:#221a05;border-color:var(--gold)}
+button.main:hover{background:#f3c965}
+button.small{padding:6px 11px;font-size:14px;font-weight:500}
+input[type=range]{flex:1;min-width:150px;accent-color:var(--gold)}
+input[type=number]{width:92px;background:#12161a;color:var(--ink);border:1px solid #46505a;border-radius:8px;padding:9px;font:inherit}
+.win{color:var(--good)}.lose{color:var(--bad)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;align-self:start}
+.log h2{font-size:15px;margin:0 0 6px;font-weight:600}
+.log h3{font-size:13px;margin:10px 0 2px;color:var(--dim);font-weight:600}
+.log div{font-variant-numeric:tabular-nums}
+.log .opp{color:#c9d3d9}.log .me{color:var(--gold)}
+.main-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+kbd{font:inherit;font-size:13px;opacity:.7;margin-left:5px}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.card{width:52px;height:74px;font-size:23px}.card i{font-size:21px}.who{min-width:96px}header button{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>You vs <span id="bot"></span></h1>
+    <span>Hand <b id="no">–</b></span>
+    <span>Your total <b id="total">0</b></span>
+    <span>Average per hand <b id="avg">–</b></span>
+    <button class="b small" id="new">Start over</button>
+  </header>
+  <div class="main-col">
+    <div class="table">
+      <div class="seat"><div class="who"><strong>Bot</strong><small id="oppInfo"></small></div><div class="cards" id="opp"></div></div>
+      <div class="mid"><div class="cards" id="board"></div><div class="pot">Pot<b id="pot">0</b></div><div class="bet" id="bets"></div></div>
+      <div class="seat"><div class="who"><strong>You</strong><small id="meInfo"></small></div><div class="cards" id="me"></div></div>
+    </div>
+    <div class="do" id="do" aria-live="polite"></div>
+  </div>
+  <aside class="log"><h2>This hand</h2><div id="log"></div></aside>
+</div>
+<script>
+const $=id=>document.getElementById(id), SUIT={c:'♣',d:'♦',h:'♥',s:'♠'};
+let S={v:-1}, busy=false;
+const n=x=>Math.round(x).toLocaleString('en-IN'), signed=x=>(x>0?'+':x<0?'−':'')+n(Math.abs(x));
+const txt=c=>c.replace('T','10').replace(/[cdhs]$/,s=>SUIT[s]);
+function card(c,o={}){
+  const e=document.createElement(o.click?'button':'div');
+  e.className='card'+(c===null?' none':c==='?'?' back':/[dh]$/.test(c)?' r':'')+(o.doomed?' doomed':'')+(o.gone?' gone':'');
+  if(c&&c!=='?'){e.innerHTML=`${c[0]==='T'?'10':c[0]}<i>${SUIT[c[1]]}</i>`;e.setAttribute('aria-label',(o.click?'Give up ':'')+txt(c));}
+  if(o.click)e.onclick=o.click;
+  return e;
+}
+const fill=(id,list)=>$(id).replaceChildren(...list);
+async function send(d){
+  if(busy)return;busy=true;
+  try{await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d,v:S.v})});}finally{busy=false;}
+}
+function btn(label,go,cls='',key=''){const b=document.createElement('button');b.className='b '+cls;b.textContent=label;if(key){const k=document.createElement('kbd');k.textContent=key;b.append(k);b.dataset.key=key.toLowerCase();}b.onclick=go;return b;}
+function row(...x){const r=document.createElement('div');r.className='row';r.append(...x);return r;}
+function say(t,cls=''){const p=document.createElement('p');p.textContent=t;p.className=cls;return p;}
+
+function logOf(h){
+  const out=[];let last=null;const nm={0:'Pre-flop',3:'Flop',4:'Turn',5:'River'};let wag={};
+  for(const e of h){
+    const g=e.action==='keep'||e.action==='sacrifice', key=g?'g':e.street;
+    if(key!==last){last=key;wag={};const t=document.createElement('h3');t.textContent=g?'Guillotine':nm[e.street];out.push(t);}
+    const d=document.createElement('div'),me=e.by==='me';d.className=e.by;let s=me?'You ':'Bot ';
+    const v=(a,b)=>me?a:b;
+    if(e.action==='blind')s+=v('post ','posts ')+e.to;
+    else if(e.action==='raise')s+=(wag.top?v('raise to ','raises to '):v('bet ','bets '))+n(e.to);
+    else if(e.action==='call')s+=v('call ','calls ')+n(e.to);
+    else if(e.action==='sacrifice')s+=v('gave up ','gave up ')+(e.card?txt(e.card):'a card');
+    else if(e.action==='keep')s+='kept both cards';
+    else s+=v(e.action,e.action+'s');
+    if(e.to)wag.top=e.to;
+    d.textContent=s;out.push(d);
+  }
+  fill('log',out);
+}
+function render(){
+  $('bot').textContent=S.bot||'';$('total').textContent=signed(S.total||0);$('total').className=S.total>0?'win':S.total<0?'lose':'';
+  $('avg').textContent=S.played?signed(S.total/S.played):'–';
+  const box=[];
+  if(S.phase==='starting'){fill('opp',[card(null),card(null)]);fill('me',[card(null),card(null)]);fill('board',[0,1,2,3,4].map(()=>card(null)));fill('log',[]);$('pot').textContent='0';$('bets').textContent='';box.push(say('Starting the bot…'));}
+  if(S.phase==='error')box.push(say(S.text+'. Press Start over to try again.','lose'));
+  if(S.phase==='done')box.push(say('That was the whole 1,000-hand match. Press Start over for another.'));
+  if(S.view){
+    const w=S.view, g=w.phase==='guillotine', act=S.phase==='act';
+    $('no').textContent=n(w.hand);
+    const og=w.opp_sacrificed_card, mg=w.my_sacrificed_card;
+    fill('opp',og?[card(og,{gone:true}),card('?')]:[card('?'),card('?')]);
+    fill('me',[...w.my_cards.map(c=>card(c,act&&g?{click:()=>send({kind:'sacrifice',card:c})}:{})),...(mg?[card(mg,{gone:true})]:[])]);
+    const b=[...w.board.map(c=>card(c,{doomed:g&&c===w.doomed_card})),...(w.cut_card?[card(w.cut_card,{gone:true})]:[])];
+    while(b.length<5)b.push(card(null));fill('board',b);
+    $('pot').textContent=n(w.pot);
+    $('oppInfo').textContent=`${n(w.opp_stack)} chips · ${w.button?'big blind':'button'}`;
+    $('meInfo').textContent=`${n(w.my_stack)} chips · ${w.button?'button':'big blind'}`;
+    $('bets').textContent=w.opp_wager||w.my_wager?`Bot ${n(w.opp_wager)} · You ${n(w.my_wager)}`:'';
+    logOf(w.history);
+    if(!act)box.push(say(w.my_stack===0||w.opp_stack===0?'All in. Dealing…':'Bot is thinking…'));
+    else if(g){
+      box.push(say(`${txt(w.doomed_card)} will be cut from the board. If exactly one of you gives up a card, it stays.`));
+      box.push(row(btn('Keep both',()=>send({kind:'keep'}),'main','K'),...w.my_cards.map(c=>btn('Give up '+txt(c),()=>send({kind:'sacrifice',card:c})))));
+    }else{
+      const L=w.legal_actions, cost=w.cost_to_call;
+      box.push(say(cost?`${n(cost)} to call into a pot of ${n(w.pot)}.`:'Your turn. Nothing to call.'));
+      const r=row();
+      if(L.includes('fold'))r.append(btn('Fold',()=>send({kind:'fold'}),'','F'));
+      if(L.includes('check'))r.append(btn('Check',()=>send({kind:'check'}),'main','C'));
+      if(L.includes('call'))r.append(btn('Call '+n(cost),()=>send({kind:'call'}),'main','C'));
+      box.push(r);
+      if(L.includes('raise')){
+        const {min,max}=w.raise_bounds, verb=w.opp_wager||w.my_wager?'Raise to':'Bet';
+        const num=Object.assign(document.createElement('input'),{type:'number',min,max,value:min}), rng=Object.assign(document.createElement('input'),{type:'range',min:0,max:1000,value:0});
+        num.setAttribute('aria-label','Amount');rng.setAttribute('aria-label','Amount slider');
+        const clamp=x=>Math.max(min,Math.min(max,Math.round(x)||min));
+        const go=btn(`${verb} ${n(min)}`,()=>send({kind:'raise',to:clamp(+num.value)}),'','R');
+        const lab=()=>{go.firstChild.textContent=`${verb} ${n(clamp(+num.value))}`;};
+        const set=x=>{x=clamp(x);num.value=x;rng.value=max>min?1000*Math.log(x/min)/Math.log(max/min):1000;lab();};
+        num.oninput=lab;rng.oninput=()=>{num.value=clamp(min*Math.pow(max/min,rng.value/1000));lab();};
+        const size=f=>w.opp_wager+f*(w.pot+cost);
+        box.push(row(btn('Half pot',()=>set(size(.5)),'small'),btn('Pot',()=>set(size(1)),'small'),btn('2× pot',()=>set(size(2)),'small'),btn('All in',()=>set(max),'small')));
+        box.push(row(rng,num,go));set(w.street===0?size(1):size(.6));
+      }
+    }
+  }
+  if(S.final){
+    const f=S.final;$('no').textContent=n(S.hand);
+    const show=(cs,gave,both)=>cs.map(c=>card(c,{gone:c===gave}));
+    fill('opp',show(f.opp,f.opp_gave));fill('me',show(f.you,f.you_gave));
+    const b=f.board.map(c=>card(c,{gone:c===f.cut}));while(b.length<5)b.push(card(null));fill('board',b);
+    $('pot').textContent=n(f.pot);$('bets').textContent='';
+    $('oppInfo').textContent=f.opp_made||(f.button?'big blind':'button');$('meInfo').textContent=f.you_made||(f.button?'button':'big blind');
+    logOf(f.history);
+    const how=f.showdown?`${f.you_made} against ${f.opp_made}`:f.history.at(-1).by==='me'?'you folded':'the bot folded';
+    box.push(say(f.net>0?`You won ${n(f.net)}: ${how}.`:f.net<0?`You lost ${n(-f.net)}: ${how}.`:`Split pot: ${how}.`,f.net>0?'win':f.net<0?'lose':''));
+    box.push(row(btn('Next hand',()=>send({kind:'next'}),'main','Enter')));
+  }
+  fill('do',box);
+}
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  const inNum=e.target.type==='number';
+  if(inNum&&e.key==='Enter'){document.querySelector('[data-key=r]')?.click();e.preventDefault();return;}
+  if(inNum)return;
+  const b=document.querySelector(`#do [data-key="${e.key.toLowerCase()}"]`);
+  if(b){e.preventDefault();b.click();}
+});
+$('new').onclick=()=>{if($('new').dataset.sure){delete $('new').dataset.sure;$('new').textContent='Start over';fetch('/new',{method:'POST'});}else{$('new').dataset.sure=1;$('new').textContent='Reset the score?';setTimeout(()=>{delete $('new').dataset.sure;$('new').textContent='Start over';},3000);}};
+(async function loop(){for(;;){try{const r=await (await fetch('/state?'+S.v)).json();if(r.v!==S.v){S=r;render();}}catch{fill('do',[say('Lost the connection. Is the game window still open?','lose')]);S={v:-1};await new Promise(r=>setTimeout(r,1500));}}})();
+</script>
+</body>
+</html>

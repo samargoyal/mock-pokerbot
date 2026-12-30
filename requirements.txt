@@ -1,0 +1,6 @@
+numpy>=1.26
+eval7==0.1.10
+eval52==1.0.1
+
+# only for training
+torch
